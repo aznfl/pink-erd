@@ -1,6 +1,6 @@
 # 🎀 Pink ERD
 
-Alat desain tabel database (ERD) bertema pink pastel. Cukup satu file `index.html`, tanpa instalasi.
+Alat desain tabel database (ERD) bertema pink pastel 🌸 dan butter yellow 🌼. Cukup satu file `index.html`, tanpa instalasi.
 
 ## Cara pakai
 - Buka `index.html` di browser.

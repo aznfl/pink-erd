@@ -7,35 +7,40 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --pink:#ff8fb1; --pink-dark:#d9487a; --bg:#fff5f9; --ink:#6b3a52; }
+  :root { --pink:#ff8fb1; --pink-dark:#d9487a; --pink-soft:#ffe1ec;
+    --butter:#ffe680; --butter-dark:#f2c443; --butter-ink:#9c6f12; --butter-soft:#fff7d1;
+    --bg:#fffbf2; --ink:#6b3a52; }
   * { box-sizing:border-box; }
   html, body { margin:0; height:100%; }
   body { display:flex; flex-direction:column; font-family:Quicksand, "Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--bg); }
   header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 16px;
-    background:linear-gradient(90deg,#ffd6e8,#ffe4f0 55%,#f1e1ff); border-bottom:2px dashed var(--pink); }
+    background:linear-gradient(90deg,#ffd6e8 0%,#ffe9f1 45%,#fff6cf 55%,#ffeea0 100%); border-bottom:3px dashed var(--butter-dark); }
   h1 { font-size:20px; margin:0 10px 0 0; }
   .btn { font:inherit; font-weight:700; font-size:14px; border:2px solid var(--pink); background:#fff; color:var(--pink-dark);
     border-radius:999px; padding:6px 14px; cursor:pointer; transition:.15s; }
   .btn:hover { background:var(--pink); color:#fff; transform:translateY(-1px); }
+  .btn.y { border-color:var(--butter-dark); color:var(--butter-ink); background:var(--butter-soft); }
+  .btn.y:hover { background:var(--butter); color:var(--ink); }
   .hint { margin-left:auto; font-size:13px; opacity:.85; }
   #viewport { flex:1; position:relative; overflow:auto; }
   #canvas { position:relative; width:3000px; height:2000px;
-    background-image:radial-gradient(#ffc2d6 1.5px, transparent 1.5px); background-size:24px 24px; }
+    background-image:radial-gradient(#ffc2d6 1.6px, transparent 1.6px), radial-gradient(#f7d86a 1.6px, transparent 1.6px);
+    background-size:32px 32px; background-position:0 0, 16px 16px; }
   #lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
 
   .table { position:absolute; width:300px; background:#fff; border:2px solid var(--c); border-radius:18px;
-    box-shadow:0 5px 0 var(--c), 0 12px 26px rgba(217,72,122,.15); overflow:hidden; }
+    box-shadow:0 5px 0 var(--c), 0 12px 26px rgba(201,140,60,.16); overflow:hidden; }
   .thead { display:flex; align-items:center; gap:4px; padding:8px 8px 8px 10px; background:var(--c); cursor:grab; user-select:none; }
   .thead:active { cursor:grabbing; }
   .tname { flex:1; min-width:0; font:inherit; font-weight:700; font-size:15px; border:none; background:transparent;
     color:var(--ink); padding:3px 5px; border-radius:8px; }
   .tname:focus { background:#ffffffb0; outline:none; }
   .ico { border:none; background:transparent; cursor:pointer; font-size:13px; padding:2px 4px; border-radius:8px; line-height:1.2; }
-  .ico:hover { background:#ffe1ec; }
+  .ico:hover { background:var(--butter-soft); }
   .thead .ico:hover { background:#ffffffa0; }
   .row .soft { opacity:.3; transition:.15s; }
   .row:hover .soft { opacity:1; }
-  .row { display:flex; align-items:center; gap:2px; padding:2px 6px; border-bottom:1px dashed #ffd6e8; }
+  .row { display:flex; align-items:center; gap:2px; padding:2px 6px; border-bottom:1px dashed #fbe2c4; }
   .row input { font:inherit; font-size:13px; border:1px solid transparent; background:transparent; color:var(--ink);
     border-radius:8px; padding:3px 5px; min-width:0; }
   .row input:focus { border-color:var(--pink); outline:none; background:#fff; }
@@ -43,31 +48,31 @@
   .ctype { width:116px; color:#b0708f; text-align:right; }
   .add { display:block; width:100%; border:none; background:transparent; font:inherit; font-size:13px; font-weight:700;
     color:var(--pink-dark); padding:6px; cursor:pointer; }
-  .add:hover { background:#fff0f6; }
+  .add:hover { background:var(--butter-soft); }
   body.linking .row { cursor:crosshair; }
-  body.linking .row:hover { background:#ffe1ec; }
-  .row.source { background:#ffd6e8; }
+  body.linking .row:hover { background:var(--butter-soft); }
+  .row.source { background:var(--butter); }
 
   #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); opacity:0;
-    background:#fff; border:2px solid var(--pink); color:var(--pink-dark); font-weight:700; padding:9px 18px;
-    border-radius:999px; box-shadow:0 8px 20px rgba(217,72,122,.2); transition:.2s; pointer-events:none; }
+    background:var(--butter-soft); border:2px solid var(--butter-dark); color:var(--ink); font-weight:700; padding:9px 18px;
+    border-radius:999px; box-shadow:0 8px 20px rgba(201,140,60,.22); transition:.2s; pointer-events:none; }
   #toast.show { opacity:1; transform:translateX(-50%); }
   .modal { position:fixed; inset:0; background:rgba(107,58,82,.25); display:none; align-items:center; justify-content:center; padding:20px; }
   .modal.open { display:flex; }
-  .card { background:#fff; border:2px solid var(--pink); border-radius:22px; padding:18px; width:min(640px,100%); }
+  .card { background:#fff; border:2px solid var(--pink); box-shadow:0 6px 0 var(--butter); border-radius:22px; padding:18px; width:min(640px,100%); }
   .card h2 { margin:0 0 10px; font-size:18px; }
   .card textarea { width:100%; height:320px; font:13px/1.5 ui-monospace, Menlo, Consolas, monospace; color:var(--ink);
-    border:2px dashed #ffc2d6; border-radius:14px; padding:12px; background:#fffafc; resize:vertical; }
+    border:2px dashed var(--butter-dark); border-radius:14px; padding:12px; background:var(--butter-soft); resize:vertical; }
   .card .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>🎀 Pink ERD</h1>
+  <h1>🎀 Pink ERD 🌼</h1>
   <button class="btn" id="addTable">+ Tabel</button>
-  <button class="btn" id="sqlBtn">🧾 Export SQL</button>
+  <button class="btn y" id="sqlBtn">🧾 Export SQL</button>
   <button class="btn" id="jsonBtn">💾 Simpan JSON</button>
-  <button class="btn" id="importBtn">📂 Buka JSON</button>
+  <button class="btn y" id="importBtn">📂 Buka JSON</button>
   <button class="btn" id="resetBtn">🌸 Contoh</button>
   <input type="file" id="fileInput" accept=".json,application/json" hidden>
   <span class="hint">Geser tabel dari judulnya · 🔑 primary key · 💞 buat relasi</span>
@@ -91,14 +96,16 @@
     <textarea id="sqlText" readonly></textarea>
     <div class="actions">
       <button class="btn" id="copySql">📋 Salin</button>
-      <button class="btn" id="dlSql">⬇️ Download .sql</button>
+      <button class="btn y" id="dlSql">⬇️ Download .sql</button>
       <button class="btn" id="closeSql">Tutup</button>
     </div>
   </div>
 </div>
 
 <script>
-const COLORS = ['#ffc8dd', '#ffafcc', '#e2c2ff', '#bde0fe', '#c1f0d0', '#fff1a8', '#ffd6a5'];
+// selang-seling pink & butter yellow
+const COLORS = ['#ffc8dd', '#ffe680', '#ffafcc', '#fff1a8', '#ffd6e8', '#ffdb6e'];
+const YELLOWS = new Set(['#ffe680', '#fff1a8', '#ffdb6e']);
 const KEY = 'pink-erd-v1';
 const $ = s => document.querySelector(s);
 const canvas = $('#canvas'), lines = $('#lines'), viewport = $('#viewport');
@@ -111,9 +118,9 @@ function sample() {
     columns: cols.map(([n, t, pk]) => ({ id: uid(), name: n, type: t, pk: !!pk, ref: null })),
   });
   const users   = T('users', 60, 80, COLORS[0], [['id', 'int', 1], ['nama', 'varchar(255)'], ['email', 'varchar(255)'], ['dibuat', 'timestamp']]);
-  const pesanan = T('pesanan', 420, 50, COLORS[2], [['id', 'int', 1], ['user_id', 'int'], ['tanggal', 'date'], ['total', 'decimal(10,2)']]);
+  const pesanan = T('pesanan', 420, 50, COLORS[1], [['id', 'int', 1], ['user_id', 'int'], ['tanggal', 'date'], ['total', 'decimal(10,2)']]);
   const produk  = T('produk', 420, 330, COLORS[3], [['id', 'int', 1], ['nama', 'varchar(255)'], ['harga', 'decimal(10,2)'], ['stok', 'int']]);
-  const detail  = T('detail_pesanan', 830, 190, COLORS[1], [['id', 'int', 1], ['pesanan_id', 'int'], ['produk_id', 'int'], ['jumlah', 'int']]);
+  const detail  = T('detail_pesanan', 830, 190, COLORS[2], [['id', 'int', 1], ['pesanan_id', 'int'], ['produk_id', 'int'], ['jumlah', 'int']]);
   const link = (t, cn, to, ton) => {
     t.columns.find(c => c.name === cn).ref = { table: to.id, column: to.columns.find(c => c.name === ton).id };
   };
@@ -151,7 +158,7 @@ function render() {
     el.style.top = t.y + 'px';
     el.style.setProperty('--c', t.color);
     el.innerHTML =
-      `<div class="thead"><span>🌸</span><input class="tname" value="${esc(t.name)}" spellcheck="false">` +
+      `<div class="thead"><span>${YELLOWS.has(t.color) ? '🌼' : '🌸'}</span><input class="tname" value="${esc(t.name)}" spellcheck="false">` +
       `<button class="ico" data-act="color" title="Ganti warna">🎨</button>` +
       `<button class="ico" data-act="deltable" title="Hapus tabel">✕</button></div>` +
       t.columns.map(c =>
@@ -188,8 +195,9 @@ function drawLines() {
     const c1x = ax + da * k, c2x = bx + db * k;
     const mx = (ax + 3 * c1x + 3 * c2x + bx) / 8, my = (ay + by) / 2;
     html +=
+      `<path d="M${ax},${ay} C${c1x},${ay} ${c2x},${by} ${bx},${by}" fill="none" stroke="#fff1a8" stroke-width="7" stroke-linecap="round"/>` +
       `<path d="M${ax},${ay} C${c1x},${ay} ${c2x},${by} ${bx},${by}" fill="none" stroke="#ff8fb1" stroke-width="2.5" stroke-dasharray="7 5" stroke-linecap="round"/>` +
-      `<circle cx="${ax}" cy="${ay}" r="4.5" fill="#ff8fb1"/><circle cx="${bx}" cy="${by}" r="4.5" fill="#fff" stroke="#ff8fb1" stroke-width="2.5"/>` +
+      `<circle cx="${ax}" cy="${ay}" r="5" fill="#f2c443"/><circle cx="${bx}" cy="${by}" r="4.5" fill="#fff" stroke="#ff8fb1" stroke-width="2.5"/>` +
       `<text x="${mx}" y="${my + 6}" text-anchor="middle" font-size="18" fill="#ff6b9a">♥</text>`;
   }
   lines.innerHTML = html;
