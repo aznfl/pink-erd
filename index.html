@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pink ERD 🎀</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --pink:#ff8fb1; --pink-dark:#d9487a; --bg:#fff5f9; --ink:#6b3a52; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; }
+  body { display:flex; flex-direction:column; font-family:Quicksand, "Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 16px;
+    background:linear-gradient(90deg,#ffd6e8,#ffe4f0 55%,#f1e1ff); border-bottom:2px dashed var(--pink); }
+  h1 { font-size:20px; margin:0 10px 0 0; }
+  .btn { font:inherit; font-weight:700; font-size:14px; border:2px solid var(--pink); background:#fff; color:var(--pink-dark);
+    border-radius:999px; padding:6px 14px; cursor:pointer; transition:.15s; }
+  .btn:hover { background:var(--pink); color:#fff; transform:translateY(-1px); }
+  .hint { margin-left:auto; font-size:13px; opacity:.85; }
+  #viewport { flex:1; position:relative; overflow:auto; }
+  #canvas { position:relative; width:3000px; height:2000px;
+    background-image:radial-gradient(#ffc2d6 1.5px, transparent 1.5px); background-size:24px 24px; }
+  #lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+
+  .table { position:absolute; width:300px; background:#fff; border:2px solid var(--c); border-radius:18px;
+    box-shadow:0 5px 0 var(--c), 0 12px 26px rgba(217,72,122,.15); overflow:hidden; }
+  .thead { display:flex; align-items:center; gap:4px; padding:8px 8px 8px 10px; background:var(--c); cursor:grab; user-select:none; }
+  .thead:active { cursor:grabbing; }
+  .tname { flex:1; min-width:0; font:inherit; font-weight:700; font-size:15px; border:none; background:transparent;
+    color:var(--ink); padding:3px 5px; border-radius:8px; }
+  .tname:focus { background:#ffffffb0; outline:none; }
+  .ico { border:none; background:transparent; cursor:pointer; font-size:13px; padding:2px 4px; border-radius:8px; line-height:1.2; }
+  .ico:hover { background:#ffe1ec; }
+  .thead .ico:hover { background:#ffffffa0; }
+  .row .soft { opacity:.3; transition:.15s; }
+  .row:hover .soft { opacity:1; }
+  .row { display:flex; align-items:center; gap:2px; padding:2px 6px; border-bottom:1px dashed #ffd6e8; }
+  .row input { font:inherit; font-size:13px; border:1px solid transparent; background:transparent; color:var(--ink);
+    border-radius:8px; padding:3px 5px; min-width:0; }
+  .row input:focus { border-color:var(--pink); outline:none; background:#fff; }
+  .cname { flex:1; }
+  .ctype { width:116px; color:#b0708f; text-align:right; }
+  .add { display:block; width:100%; border:none; background:transparent; font:inherit; font-size:13px; font-weight:700;
+    color:var(--pink-dark); padding:6px; cursor:pointer; }
+  .add:hover { background:#fff0f6; }
+  body.linking .row { cursor:crosshair; }
+  body.linking .row:hover { background:#ffe1ec; }
+  .row.source { background:#ffd6e8; }
+
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); opacity:0;
+    background:#fff; border:2px solid var(--pink); color:var(--pink-dark); font-weight:700; padding:9px 18px;
+    border-radius:999px; box-shadow:0 8px 20px rgba(217,72,122,.2); transition:.2s; pointer-events:none; }
+  #toast.show { opacity:1; transform:translateX(-50%); }
+  .modal { position:fixed; inset:0; background:rgba(107,58,82,.25); display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal.open { display:flex; }
+  .card { background:#fff; border:2px solid var(--pink); border-radius:22px; padding:18px; width:min(640px,100%); }
+  .card h2 { margin:0 0 10px; font-size:18px; }
+  .card textarea { width:100%; height:320px; font:13px/1.5 ui-monospace, Menlo, Consolas, monospace; color:var(--ink);
+    border:2px dashed #ffc2d6; border-radius:14px; padding:12px; background:#fffafc; resize:vertical; }
+  .card .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎀 Pink ERD</h1>
+  <button class="btn" id="addTable">+ Tabel</button>
+  <button class="btn" id="sqlBtn">🧾 Export SQL</button>
+  <button class="btn" id="jsonBtn">💾 Simpan JSON</button>
+  <button class="btn" id="importBtn">📂 Buka JSON</button>
+  <button class="btn" id="resetBtn">🌸 Contoh</button>
+  <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  <span class="hint">Geser tabel dari judulnya · 🔑 primary key · 💞 buat relasi</span>
+</header>
+
+<div id="viewport">
+  <div id="canvas"><svg id="lines"></svg></div>
+</div>
+
+<datalist id="types">
+  <option value="int"><option value="bigint"><option value="serial"><option value="varchar(255)">
+  <option value="text"><option value="boolean"><option value="date"><option value="timestamp">
+  <option value="decimal(10,2)"><option value="uuid"><option value="json">
+</datalist>
+
+<div id="toast"></div>
+
+<div class="modal" id="sqlModal">
+  <div class="card">
+    <h2>🧾 SQL kamu</h2>
+    <textarea id="sqlText" readonly></textarea>
+    <div class="actions">
+      <button class="btn" id="copySql">📋 Salin</button>
+      <button class="btn" id="dlSql">⬇️ Download .sql</button>
+      <button class="btn" id="closeSql">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = ['#ffc8dd', '#ffafcc', '#e2c2ff', '#bde0fe', '#c1f0d0', '#fff1a8', '#ffd6a5'];
+const KEY = 'pink-erd-v1';
+const $ = s => document.querySelector(s);
+const canvas = $('#canvas'), lines = $('#lines'), viewport = $('#viewport');
+const uid = () => Math.random().toString(36).slice(2, 10);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+function sample() {
+  const T = (name, x, y, color, cols) => ({
+    id: uid(), name, x, y, color,
+    columns: cols.map(([n, t, pk]) => ({ id: uid(), name: n, type: t, pk: !!pk, ref: null })),
+  });
+  const users   = T('users', 60, 80, COLORS[0], [['id', 'int', 1], ['nama', 'varchar(255)'], ['email', 'varchar(255)'], ['dibuat', 'timestamp']]);
+  const pesanan = T('pesanan', 420, 50, COLORS[2], [['id', 'int', 1], ['user_id', 'int'], ['tanggal', 'date'], ['total', 'decimal(10,2)']]);
+  const produk  = T('produk', 420, 330, COLORS[3], [['id', 'int', 1], ['nama', 'varchar(255)'], ['harga', 'decimal(10,2)'], ['stok', 'int']]);
+  const detail  = T('detail_pesanan', 830, 190, COLORS[1], [['id', 'int', 1], ['pesanan_id', 'int'], ['produk_id', 'int'], ['jumlah', 'int']]);
+  const link = (t, cn, to, ton) => {
+    t.columns.find(c => c.name === cn).ref = { table: to.id, column: to.columns.find(c => c.name === ton).id };
+  };
+  link(pesanan, 'user_id', users, 'id');
+  link(detail, 'pesanan_id', pesanan, 'id');
+  link(detail, 'produk_id', produk, 'id');
+  return { tables: [users, pesanan, produk, detail] };
+}
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); return s && Array.isArray(s.tables) ? s : null; }
+  catch { return null; }
+}
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+let state = load() || sample();
+let linkFrom = null;
+
+const findTable = id => state.tables.find(t => t.id === id);
+function findCol(colId) {
+  for (const t of state.tables) {
+    const c = t.columns.find(c => c.id === colId);
+    if (c) return { t, c };
+  }
+  return {};
+}
+
+function render() {
+  canvas.querySelectorAll('.table').forEach(e => e.remove());
+  for (const t of state.tables) {
+    const el = document.createElement('div');
+    el.className = 'table';
+    el.dataset.id = t.id;
+    el.style.left = t.x + 'px';
+    el.style.top = t.y + 'px';
+    el.style.setProperty('--c', t.color);
+    el.innerHTML =
+      `<div class="thead"><span>🌸</span><input class="tname" value="${esc(t.name)}" spellcheck="false">` +
+      `<button class="ico" data-act="color" title="Ganti warna">🎨</button>` +
+      `<button class="ico" data-act="deltable" title="Hapus tabel">✕</button></div>` +
+      t.columns.map(c =>
+        `<div class="row${linkFrom && linkFrom === c.id ? ' source' : ''}" data-col="${c.id}">` +
+        `<button class="ico" data-act="pk" title="Jadikan / batalkan primary key">${c.pk ? '🔑' : c.ref ? '🔗' : '▫️'}</button>` +
+        `<input class="cname" value="${esc(c.name)}" spellcheck="false">` +
+        `<input class="ctype" list="types" value="${esc(c.type)}" spellcheck="false">` +
+        `<button class="ico${c.ref ? '' : ' soft'}" data-act="link" title="${c.ref ? 'Hapus relasi' : 'Buat relasi ke kolom lain'}">${c.ref ? '💔' : '💞'}</button>` +
+        `<button class="ico soft" data-act="delcol" title="Hapus kolom">×</button></div>`
+      ).join('') +
+      `<button class="add" data-act="addcol">+ tambah kolom</button>`;
+    canvas.appendChild(el);
+  }
+  drawLines();
+  save();
+}
+
+function drawLines() {
+  const cr = canvas.getBoundingClientRect();
+  let html = '';
+  for (const t of state.tables) for (const c of t.columns) {
+    if (!c.ref) continue;
+    const a = canvas.querySelector(`.row[data-col="${c.id}"]`);
+    const b = canvas.querySelector(`.row[data-col="${c.ref.column}"]`);
+    if (!a || !b) continue;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const ay = ra.top + ra.height / 2 - cr.top, by = rb.top + rb.height / 2 - cr.top;
+    let ax, bx, da, db;
+    if (rb.left > ra.right)      { ax = ra.right; bx = rb.left;  da = 1;  db = -1; }
+    else if (rb.right < ra.left) { ax = ra.left;  bx = rb.right; da = -1; db = 1; }
+    else                         { ax = ra.right; bx = rb.right; da = 1;  db = 1; }
+    ax -= cr.left; bx -= cr.left;
+    const k = Math.max(50, Math.abs(bx - ax) / 2);
+    const c1x = ax + da * k, c2x = bx + db * k;
+    const mx = (ax + 3 * c1x + 3 * c2x + bx) / 8, my = (ay + by) / 2;
+    html +=
+      `<path d="M${ax},${ay} C${c1x},${ay} ${c2x},${by} ${bx},${by}" fill="none" stroke="#ff8fb1" stroke-width="2.5" stroke-dasharray="7 5" stroke-linecap="round"/>` +
+      `<circle cx="${ax}" cy="${ay}" r="4.5" fill="#ff8fb1"/><circle cx="${bx}" cy="${by}" r="4.5" fill="#fff" stroke="#ff8fb1" stroke-width="2.5"/>` +
+      `<text x="${mx}" y="${my + 6}" text-anchor="middle" font-size="18" fill="#ff6b9a">♥</text>`;
+  }
+  lines.innerHTML = html;
+}
+
+let toastTimer;
+function toast(msg, ms = 2200) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  if (ms) toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+function stopLinking() {
+  linkFrom = null;
+  document.body.classList.remove('linking');
+  canvas.querySelectorAll('.row.source').forEach(r => r.classList.remove('source'));
+}
+
+function removeRefsTo(pred) {
+  for (const t of state.tables) for (const c of t.columns) if (c.ref && pred(c.ref)) c.ref = null;
+}
+
+// ---- edit teks ----
+canvas.addEventListener('input', e => {
+  const tableEl = e.target.closest('.table');
+  if (!tableEl) return;
+  const t = findTable(tableEl.dataset.id);
+  if (e.target.classList.contains('tname')) t.name = e.target.value;
+  else {
+    const c = t.columns.find(c => c.id === e.target.closest('.row').dataset.col);
+    if (e.target.classList.contains('cname')) c.name = e.target.value;
+    if (e.target.classList.contains('ctype')) c.type = e.target.value;
+  }
+  save();
+});
+
+// ---- tombol & relasi ----
+canvas.addEventListener('click', e => {
+  const row = e.target.closest('.row');
+  const actBtn = e.target.closest('[data-act]');
+
+  if (linkFrom && row && !(actBtn && actBtn.dataset.act === 'link' && row.dataset.col === linkFrom)) {
+    const target = findCol(row.dataset.col);
+    const source = findCol(linkFrom);
+    if (row.dataset.col !== linkFrom && target.c && source.c) {
+      source.c.ref = { table: target.t.id, column: target.c.id };
+      toast(`💘 ${source.t.name}.${source.c.name} → ${target.t.name}.${target.c.name}`);
+    }
+    stopLinking();
+    render();
+    return;
+  }
+  if (!actBtn) return;
+
+  const tableEl = actBtn.closest('.table');
+  const t = findTable(tableEl.dataset.id);
+  const c = row && t.columns.find(c => c.id === row.dataset.col);
+
+  switch (actBtn.dataset.act) {
+    case 'color':
+      t.color = COLORS[(COLORS.indexOf(t.color) + 1) % COLORS.length];
+      break;
+    case 'deltable':
+      if (!confirm(`Hapus tabel "${t.name}"?`)) return;
+      state.tables = state.tables.filter(x => x !== t);
+      removeRefsTo(r => r.table === t.id);
+      break;
+    case 'pk':
+      c.pk = !c.pk;
+      break;
+    case 'link':
+      if (c.ref) { c.ref = null; toast('💔 Relasi dihapus'); break; }
+      if (linkFrom === c.id) { stopLinking(); toast('Batal'); return; }
+      linkFrom = c.id;
+      document.body.classList.add('linking');
+      row.classList.add('source');
+      toast('Sekarang klik kolom tujuan 💘 (Esc untuk batal)', 0);
+      return;
+    case 'delcol':
+      t.columns = t.columns.filter(x => x !== c);
+      removeRefsTo(r => r.column === c.id);
+      break;
+    case 'addcol': {
+      const nc = { id: uid(), name: 'kolom_baru', type: 'varchar(255)', pk: false, ref: null };
+      t.columns.push(nc);
+      render();
+      const inp = canvas.querySelector(`.row[data-col="${nc.id}"] .cname`);
+      inp.focus(); inp.select();
+      return;
+    }
+  }
+  render();
+});
+
+// ---- geser tabel ----
+canvas.addEventListener('pointerdown', e => {
+  const head = e.target.closest('.thead');
+  if (!head || e.target.closest('input,button')) return;
+  const el = head.closest('.table');
+  const t = findTable(el.dataset.id);
+  const sx = e.clientX, sy = e.clientY, ox = t.x, oy = t.y;
+  canvas.appendChild(el); // bawa ke paling depan
+  state.tables.push(...state.tables.splice(state.tables.indexOf(t), 1));
+  head.setPointerCapture(e.pointerId);
+  const move = ev => {
+    t.x = Math.max(0, ox + ev.clientX - sx);
+    t.y = Math.max(0, oy + ev.clientY - sy);
+    el.style.left = t.x + 'px';
+    el.style.top = t.y + 'px';
+    drawLines();
+  };
+  const up = () => {
+    head.removeEventListener('pointermove', move);
+    head.removeEventListener('pointerup', up);
+    save();
+  };
+  head.addEventListener('pointermove', move);
+  head.addEventListener('pointerup', up);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && linkFrom) { stopLinking(); toast('Batal'); }
+});
+
+// ---- toolbar ----
+$('#addTable').onclick = () => {
+  const t = {
+    id: uid(), name: 'tabel_baru',
+    x: viewport.scrollLeft + 80 + Math.random() * 120, y: viewport.scrollTop + 80 + Math.random() * 80,
+    color: COLORS[state.tables.length % COLORS.length],
+    columns: [{ id: uid(), name: 'id', type: 'int', pk: true, ref: null }],
+  };
+  state.tables.push(t);
+  render();
+  const inp = canvas.querySelector(`.table[data-id="${t.id}"] .tname`);
+  inp.focus(); inp.select();
+};
+
+function toSQL() {
+  const byId = Object.fromEntries(state.tables.map(t => [t.id, t]));
+  const seen = new Set(), order = [];
+  const visit = t => {
+    if (seen.has(t.id)) return;
+    seen.add(t.id);
+    for (const c of t.columns) if (c.ref && byId[c.ref.table]) visit(byId[c.ref.table]);
+    order.push(t);
+  };
+  state.tables.forEach(visit);
+  return order.map(t => {
+    const pks = t.columns.filter(c => c.pk);
+    const out = t.columns.map(c => `  ${c.name} ${c.type.toUpperCase()}${pks.length === 1 && c.pk ? ' PRIMARY KEY' : ''}`);
+    if (pks.length > 1) out.push(`  PRIMARY KEY (${pks.map(c => c.name).join(', ')})`);
+    for (const c of t.columns) {
+      if (!c.ref) continue;
+      const rt = byId[c.ref.table], rc = rt && rt.columns.find(x => x.id === c.ref.column);
+      if (rc) out.push(`  FOREIGN KEY (${c.name}) REFERENCES ${rt.name}(${rc.name})`);
+    }
+    return `CREATE TABLE ${t.name} (\n${out.join(',\n')}\n);`;
+  }).join('\n\n') + '\n';
+}
+
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$('#sqlBtn').onclick = () => { $('#sqlText').value = toSQL(); $('#sqlModal').classList.add('open'); };
+$('#closeSql').onclick = () => $('#sqlModal').classList.remove('open');
+$('#sqlModal').onclick = e => { if (e.target.id === 'sqlModal') e.target.classList.remove('open'); };
+$('#copySql').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#sqlText').value); toast('📋 SQL disalin!'); }
+  catch { $('#sqlText').select(); toast('Tekan Ctrl+C untuk menyalin'); }
+};
+$('#dlSql').onclick = () => download('schema.sql', $('#sqlText').value, 'text/sql');
+$('#jsonBtn').onclick = () => download('pink-erd.json', JSON.stringify(state, null, 2), 'application/json');
+$('#importBtn').onclick = () => $('#fileInput').click();
+$('#fileInput').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.tables)) throw new Error();
+    state = data;
+    render();
+    toast('📂 Diagram dibuka!');
+  } catch { toast('😿 File JSON-nya tidak valid'); }
+  e.target.value = '';
+};
+$('#resetBtn').onclick = () => {
+  if (!confirm('Ganti diagram sekarang dengan contoh?')) return;
+  state = sample();
+  render();
+};
+
+window.addEventListener('resize', drawLines);
+render();
+document.fonts && document.fonts.ready.then(drawLines);
+</script>
+</body>
+</html>
